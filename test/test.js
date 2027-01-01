@@ -2,6 +2,23 @@ var tmx = require('../');
 var path = require('path');
 var assert = require('assert');
 
+describe("property text", function() {
+  it("preserves inline newlines and explicit value attributes", function(done) {
+    var xml = '<map width="1" height="1"><properties>' +
+      '<property name="message">first\nsecond &amp; third</property>' +
+      '<property name="count" type="int">42</property>' +
+      '<property name="blank" value="">ignored</property>' +
+      '</properties></map>';
+    tmx.parse(xml, "test.tmx", function(err, map) {
+      if (err) return done(err);
+      assert.strictEqual(map.properties.message, "first\nsecond & third");
+      assert.strictEqual(map.properties.count, 42);
+      assert.strictEqual(map.properties.blank, "");
+      done();
+    });
+  });
+});
+
 describe("tile encoding types", function() {
   it("csv", generateEncodingTypeTest("lemming-level3-csv.tmx"));
   it("xml", generateEncodingTypeTest("lemming-level3-xml.tmx"));

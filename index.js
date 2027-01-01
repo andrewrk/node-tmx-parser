@@ -25,6 +25,7 @@ var STATE_COUNT = 0;
 var STATE_START                = STATE_COUNT++;
 var STATE_MAP                  = STATE_COUNT++;
 var STATE_COLLECT_PROPS        = STATE_COUNT++;
+var STATE_PROPERTY_TEXT        = STATE_COUNT++;
 var STATE_COLLECT_ANIMATIONS   = STATE_COUNT++;
 var STATE_COLLECT_OBJECT_GROUPS = STATE_COUNT++;
 var STATE_WAIT_FOR_CLOSE       = STATE_COUNT++;
@@ -53,6 +54,8 @@ function parse(content, pathToFile, cb) {
   var waitForCloseNextState = 0;
   var waitForCloseOpenCount = 0;
   var propertiesObject = null;
+  var propertyTag;
+  var propertyText;
   var propertiesNextState = 0;
   var animationsObject = null;
   var animationsNextState = 0;
@@ -181,9 +184,27 @@ function parse(content, pathToFile, cb) {
     },
     text: noop,
   };
+  states[STATE_PROPERTY_TEXT] = {
+    opentag: waitForClose,
+    text: function(text) {
+      propertyText += text;
+    },
+    closetag: function() {
+      propertiesObject[propertyTag.attributes.NAME] = parseProperty(
+        propertyText, propertyTag.attributes.TYPE
+      );
+      state = STATE_COLLECT_PROPS;
+    },
+  };
   states[STATE_COLLECT_PROPS] = {
     opentag: function(tag) {
       if (tag.name === 'PROPERTY') {
+        if (tag.attributes.VALUE === undefined) {
+          propertyTag = tag;
+          propertyText = '';
+          state = STATE_PROPERTY_TEXT;
+          return;
+        }
         propertiesObject[tag.attributes.NAME] = parseProperty(
           tag.attributes.VALUE,
           tag.attributes.TYPE
